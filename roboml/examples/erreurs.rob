@@ -1,0 +1,11 @@
+// Programme volontairement faux, pour la démo. Pas de fonction 'entry'.
+let void main () {
+    var number My_count = 0      // avertissement : camelCase
+    move()                       // erreur : 1 argument attendu
+    total = 1                    // erreur : variable non déclarée
+    var number total = 0
+}
+
+let void move (number distance) {
+    Forward distance
+}

@@ -1,0 +1,24 @@
+// Utilise chaque concept du métamodèle au moins une fois
+let void entry () {
+    setSpeed(0.2 in m)
+    var number side = double(15 in cm)
+    var boolean blocked = getDistance() < 10 in cm
+
+    if not blocked and side >= 100 mm {
+        Forward side
+        Backward side
+    } else {
+        Left side / 2
+        Right (side + 10 mm) * 2
+    }
+
+    loop getTimestamp() < 5000 or blocked == true {
+        Clock 90
+        CounterClock -(-90)
+        blocked = false
+    }
+}
+
+let number double (number value) {
+    return value * 2
+}
