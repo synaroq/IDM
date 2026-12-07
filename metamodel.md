@@ -1,40 +1,7 @@
-# Métamodèle de RoboML
 
-Syntaxe abstraite du langage RoboML : un langage impératif pour piloter un petit robot à quatre roues muni d'un capteur de distance à ultrasons.
+## Diagramme de classes
 
-> Pour afficher les diagrammes dans VSCode : extension **Markdown Preview Mermaid Support**, puis `Ctrl+Shift+V`.
-
-## 1. Concepts du domaine
-
-| Famille | Concepts |
-|---|---|
-| Structure | `Model`, `Function`, `Param`, `Block` |
-| Instructions | `VariableDeclaration`, `Assignment`, `Loop`, `Condition`, `Movement`, `Rotation`, `SetSpeed`, `Return`, `FunctionCall` |
-| Expressions | `NumberLiteral`, `BooleanLiteral`, `VariableRef`, `BinaryExpression`, `UnitCast`, `SensorCall`, `FunctionCall` |
-| Énumérations | `Type`, `Direction`, `RotationDirection`, `Unit`, `Sensor`, `Operator` |
-
-Correspondance avec les concepts obligatoires du sujet :
-
-- **Mouvement** (avant, arrière, côtés) : `Movement` + `Direction`
-- **Rotation** : `Rotation` + `RotationDirection`
-- **Vitesse** : `SetSpeed`
-- **Capteurs** (temps, distance) : `SensorCall` + `Sensor`
-- **Unités** : `UnitCast` + `Unit`
-- **Arithmétique et booléens** : `BinaryExpression` + `Operator`, `NumberLiteral`, `BooleanLiteral`
-- **Structures de contrôle** : `Loop`, `Condition`
-- **Fonctions et variables** : `Function`, `Param`, `FunctionCall`, `VariableDeclaration`, `VariableRef`, `Assignment`
-
-## 2. Choix de conception
-
-- **Unités sous forme de cast** : `150 in mm` est modélisé par `UnitCast` (une expression + une unité). Un seul concept, et ça s'applique à n'importe quelle expression (`dist - 25 in cm`).
-- **`Statement` et `Expression` sont abstraits**, avec des sous-classes concrètes.
-- **Composition** (losange plein) : le parent contient l'enfant. **Référence** (flèche simple) : on pointe vers une déclaration existante (`VariableRef`, `Assignment`, `FunctionCall`).
-- **`Variable` abstrait** regroupe `VariableDeclaration` et `Param` : une variable peut être référencée qu'elle soit locale ou paramètre.
-- **`FunctionCall` est à la fois instruction et expression** : `square()` seul est une instruction, `f(3) + 1` est une expression.
-
-## 3. Diagramme de classes
-
-### 3.1 Structure et instructions
+### Structure et instructions
 
 ```mermaid
 classDiagram
@@ -102,7 +69,7 @@ classDiagram
     Return "1" *-- "0..1" Expression : value
 ```
 
-### 3.2 Expressions
+### Expressions
 
 ```mermaid
 classDiagram
@@ -118,6 +85,7 @@ classDiagram
     Expression <|-- BooleanLiteral
     Expression <|-- VariableRef
     Expression <|-- BinaryExpression
+    Expression <|-- UnaryExpression
     Expression <|-- UnitCast
     Expression <|-- SensorCall
     Expression <|-- FunctionCall
@@ -131,6 +99,9 @@ classDiagram
     class BinaryExpression {
         +Operator operator
     }
+    class UnaryExpression {
+        +UnaryOperator operator
+    }
     class UnitCast {
         +Unit unit
     }
@@ -140,13 +111,14 @@ classDiagram
 
     BinaryExpression "1" *-- "1" Expression : left
     BinaryExpression "1" *-- "1" Expression : right
+    UnaryExpression "1" *-- "1" Expression : operand
     UnitCast "1" *-- "1" Expression : value
     VariableRef "1" --> "1" Variable : variable
     FunctionCall "1" --> "1" Function : function
     FunctionCall "1" *-- "0..*" Expression : args
 ```
 
-### 3.3 Énumérations
+### Énumérations
 
 ```mermaid
 classDiagram
@@ -194,103 +166,9 @@ classDiagram
         AND
         OR
     }
-```
-
-## 4. Validation avec les exemples du sujet
-
-On vérifie que le métamodèle permet de représenter les programmes exemples.
-
-### Exemple 1
-
-```
-let void entry () {
-    setSpeed(150 in mm)
-    var number count = 0
-    loop count < 5 { count = count + 1  square() }
-}
-let void square() { Forward 30 in cm   Clock 90   ... }
-```
-
-```
-Model
-├── Function (name=entry, returnType=VOID)
-│   └── Block
-│       ├── SetSpeed
-│       │   └── speed: UnitCast (unit=MM)
-│       │       └── value: NumberLiteral (150)
-│       ├── VariableDeclaration (name=count, type=NUMBER)
-│       │   └── value: NumberLiteral (0)
-│       └── Loop
-│           ├── condition: BinaryExpression (operator=LT)
-│           │   ├── left: VariableRef ──> count
-│           │   └── right: NumberLiteral (5)
-│           └── body: Block
-│               ├── Assignment (variable ──> count)
-│               │   └── value: BinaryExpression (operator=PLUS)
-│               │       ├── left: VariableRef ──> count
-│               │       └── right: NumberLiteral (1)
-│               └── FunctionCall (function ──> square)
-└── Function (name=square, returnType=VOID)
-    └── Block
-        ├── Movement (direction=FORWARD)
-        │   └── distance: UnitCast (unit=CM)
-        │       └── value: NumberLiteral (30)
-        ├── Rotation (direction=CLOCK)
-        │   └── angle: NumberLiteral (90)
-        └── ... (même motif répété)
-```
-
-### Exemple 2
-
-```
-let void entry () {
-    setSpeed(200 mm)
-    var number time = getTimestamp()
-    loop time < 60000 {
-        var number dist = getDistance() in cm
-        Forward dist - 25 in cm
-        Clock 90
-        time = getTimestamp()
+    class UnaryOperator {
+        <<enumeration>>
+        NOT
+        NEG
     }
-}
 ```
-
-```
-Model
-└── Function (name=entry, returnType=VOID)
-    └── Block
-        ├── SetSpeed
-        │   └── speed: NumberLiteral (200)      (variante sans « in »)
-        ├── VariableDeclaration (name=time, type=NUMBER)
-        │   └── value: SensorCall (sensor=TIMESTAMP)
-        └── Loop
-            ├── condition: BinaryExpression (operator=LT)
-            │   ├── left: VariableRef ──> time
-            │   └── right: NumberLiteral (60000)
-            └── body: Block
-                ├── VariableDeclaration (name=dist, type=NUMBER)
-                │   └── value: UnitCast (unit=CM)
-                │       └── value: SensorCall (sensor=DISTANCE)
-                ├── Movement (direction=FORWARD)
-                │   └── distance: UnitCast (unit=CM)
-                │       └── value: BinaryExpression (operator=MINUS)
-                │           ├── left: VariableRef ──> dist
-                │           └── right: NumberLiteral (25)
-                ├── Rotation (direction=CLOCK)
-                │   └── angle: NumberLiteral (90)
-                └── Assignment (variable ──> time)
-                    └── value: SensorCall (sensor=TIMESTAMP)
-```
-
-Tous les éléments des deux programmes trouvent leur place dans le métamodèle.
-
-## 5. Passage à Langium (Partie 2)
-
-| Métamodèle | Grammaire Langium |
-|---|---|
-| Classe concrète | Règle de parser (`Loop: 'loop' ...`) |
-| Classe abstraite | Règle d'union (`Statement: Loop \| Condition \| ...`) |
-| Composition `x: Expression` | `x=Expression` (ou `x+=Expression` pour `0..*`) |
-| Référence | `x=[Variable:ID]` |
-| Énumération | Règle `returns string` ou alternative de mots-clés |
-| Attribut `name`, `value` | `name=ID`, `value=NUMBER` |
