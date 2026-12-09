@@ -9,7 +9,7 @@ export function registerValidationChecks(services: RoboMlServices) {
     const registry = services.validation.ValidationRegistry;
     const validator = services.validation.RoboMlValidator;
     const checks: ValidationChecks<RoboMlAstType> = {
-        Model: validator.checkEntryExists,
+        Model: [validator.checkEntryExists, validator.checkDuplicateFunctionNames],
         FunctionCall: validator.checkArgumentCount,
         FunctionDecl: validator.checkCamelCase,
         Param: validator.checkCamelCase,
@@ -43,4 +43,16 @@ export class RoboMlValidator {
             accept('warning', `'${node.name}' devrait être écrit en camelCase.`, { node, property: 'name' });
         }
     }
+
+    checkDuplicateFunctionNames(model: Model, accept: ValidationAcceptor): void {
+    const seen = new Set<string>();
+    for (const f of model.functions) {
+        if (seen.has(f.name)) {
+            accept('error', `La fonction '${f.name}' est déclarée plusieurs fois.`, { node: f, property: 'name' });
+        } else {
+            seen.add(f.name);
+        }
+    }
+    }
+   
 }

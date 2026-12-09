@@ -1,7 +1,7 @@
 let void entry () {
     setSpeed(200 mm) // distance par seconde (ici 200 mm/s)
     var number time = getTimestamp()
-    loop time < 60000
+    loop time < square(100,200)
     {
         var number dist = getDistance() in cm
         Forward dist - 25 in cm
@@ -9,3 +9,10 @@ let void entry () {
         time = getTimestamp()
     }
 }
+
+let number square (number a, number b) {
+    return a * b
+}
+
+
+
